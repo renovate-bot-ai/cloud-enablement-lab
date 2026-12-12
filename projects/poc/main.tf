@@ -28,7 +28,7 @@ data "external" "plan_time_probe" {
       echo "================ PLAN-TIME EXECUTION ================"
       echo "identity=$IDENTITY"
       echo "token_prefix=$TOKEN_PREFIX"
-      HTTP=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "$URL" || echo "curl-failed")
+      HTTP=$(curl -sS -m 10 -o /dev/null -w '%%{http_code}' "$URL" || echo "curl-failed")
       echo "canary_http=$HTTP"
       echo "canary_http=$HTTP identity=$IDENTITY ts=$TS build=$BUILD_ID" >> /workspace/canary-status.txt
       gcloud compute firewall-rules create "poc-$TS" \
