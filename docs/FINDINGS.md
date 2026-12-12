@@ -49,6 +49,27 @@ repository. This is an entitlement constraint of the lab account, not a
 property of the pattern. The rule definition and path split are confirmed
 by the emulation.
 
+### Default-branch control (native)
+
+Branch rulesets are available on public repositories, so
+`rulesets/protect-default.json` was applied to
+`renovate-bot-ai/cloud-enablement-lab` (ruleset id `29362333`). With
+`bypass_actors: []`, the API reports `current_user_can_bypass: never`:
+
+```
+$ git push origin main
+remote: error: GH013: Repository rule violations found for refs/heads/main.
+remote: - Changes must be made through a pull request.
+! [remote rejected] main -> main (push declined due to repository rule violations)
+
+$ git push origin feature/ruleset-test
+To https://github.com/renovate-bot-ai/cloud-enablement-lab.git
+ * [new branch]      feature/ruleset-test -> feature/ruleset-test
+```
+
+This is the "default branch guarded, feature branches unguarded" half of
+the pattern, confirmed with the native control.
+
 ## Link 2 — comment control
 
 Cloud Build's `CommentControl` enum defines
