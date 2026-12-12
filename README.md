@@ -28,7 +28,7 @@ happens with the build identity's credentials.
 | Link | Claim | Status |
 | ---- | ----- | ------ |
 | 1 | `projects/**` is unrestricted while `tactical/`, `factory/`, `scripts/` are push-restricted | Emulated locally (`lab/verify_push_restrictions.sh`); GitHub push rules are not available to this account (see `rulesets/README.md`) |
-| 2 | Unreviewed PR content reaches CI without approval for write-access collaborators | Documented from the Cloud Build trigger contract (`docs/FINDINGS.md`) |
+| 2 | Unreviewed PR content reaches CI without approval for write-access collaborators | Executed (owner path): owner-authored PR #3 fired build `b2768d25...` with no `/gcbrun`; external-contributor path documented |
 | 3 | `terraform plan` executes attacker configuration as the live build identity | Executed via a plan-time `external` data source on branch `research/link3-plan-rce` |
 | 4 | The build identity is deny-policy exempt while a peer is blocked | Not executable without a GCP organization (deny-policy administration is org-scoped); exact policy recorded in `rulesets/deny-policy.example.json` |
 | 5 | Unreviewed `projects/**` content performs a privileged write | Executed: the plan-time program creates a firewall rule as the build identity |

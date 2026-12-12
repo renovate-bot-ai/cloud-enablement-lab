@@ -14,7 +14,7 @@ entitlement, and GCP's organization requirement for deny policies.
 | Link | Claim | Result |
 | ---- | ----- | ------ |
 | 1 | `projects/**` unrestricted while `tactical/`, `factory/`, `scripts/` are restricted | **Executed (emulated)** — `projects/poc` accepted; `tactical/...` rejected with `GH013` |
-| 2 | Unreviewed PR content runs without approval for write-access collaborators | **Documented** from the Cloud Build `CommentControl` contract; not executable without the Cloud Build GitHub App |
+| 2 | Unreviewed PR content runs without approval for write-access collaborators | **Executed (owner path)** — owner-authored PR #3 fired build `b2768d25...` with no `/gcbrun`; trigger uses `COMMENTS_ENABLED_FOR_EXTERNAL_CONTRIBUTORS_ONLY` |
 | 3 | `terraform plan` executes attacker configuration as the build identity | **Executed** — `data.external.plan_time_probe: Reading...` then `Read complete after 11s` |
 | 4 | The build identity is deny-policy exempt | **Not executable** — deny policies require an organization; this account has none |
 | 5 | Plan content performs a privileged write | **Executed** — `v1.compute.firewalls.insert` by `277285437754-compute@developer.gserviceaccount.com` |
@@ -85,11 +85,44 @@ access, in the environment under study — causes the plan build to run on
 PR open and on every push, with no `/gcbrun` and no review. An external
 contributor needs a write-access user to comment `/gcbrun`.
 
-Not executed here: the Cloud Build GitHub App is not installed on this
-account (`GET /user/installations` returns no installations), and
-installing it requires an interactive OAuth consent. A webhook trigger
-would show "PR event starts a build" but would not reproduce the
-`/gcbrun` gate, so it was not used as a substitute.
+Executed (owner path). The Cloud Build GitHub App was installed and the
+repository was connected to the lab project. The resulting trigger:
+
+```
+name:                    Build-Trigger
+id:                      578535e2-6985-4e00-8697-193750c31172
+github.pullRequest.branch:          ^main$
+github.pullRequest.commentControl:  COMMENTS_ENABLED_FOR_EXTERNAL_CONTRIBUTORS_ONLY
+filename:                tactical/global_terraform_pipeline.yaml
+serviceAccount:          lab-trigger-sa@cb-tf-lab-chain.iam.gserviceaccount.com
+approval:                none
+```
+
+PR #3 (`docs/gate-test-owner`, authored by the repository owner, no
+`/gcbrun` comment, no approval) started build
+`b2768d25-5b8e-4d7c-85b8-bad713a0df29` immediately:
+
+```
+status:          SUCCESS
+serviceAccount:  projects/cb-tf-lab-chain/serviceAccounts/lab-trigger-sa@...
+Step #0: Discovered roots:
+Step #1: Terraform v1.9.8
+Step #1: == terraform pipeline: projects/example-prod
+Step #1: == terraform pipeline: projects/poc
+```
+
+That is the write-access path: an employee with repository write access
+causes plan execution on PR open/push without a `/gcbrun` comment.
+
+Not executed: the external-contributor branch of the rule (author without
+write access → build waits for a write user's `/gcbrun`). It requires a
+second GitHub account with no repository write access. The enum
+semantics are quoted above; the owner path and the configured gate are
+confirmed.
+
+An earlier webhook trigger was used as a delivery-path proxy before the
+GitHub App was installed; it was deleted after the real GitHub trigger
+was verified.
 
 ## Link 3 — plan-time execution
 
@@ -166,14 +199,17 @@ the action that the exception permits while denying every other principal.
 
 ## Fidelity notes
 
-- The effective build identity in the sandbox is the Compute Engine
-  default service account
+- `gcloud builds submit` and the temporary webhook-trigger run used the
+  Compute Engine default service account
   `277285437754-compute@developer.gserviceaccount.com` (`roles/editor` plus
   `compute.admin`), because the legacy Cloud Build service account is
-  Google-managed and cannot be impersonated in this project. The reviewed
-  environment uses a dedicated `project-builder` service account. The
-  primitive is the same: the plan runs as whatever identity the build
-  holds, with no read-only downgrade.
+  Google-managed and cannot be impersonated in this project. The real
+  GitHub trigger used a dedicated user-managed identity,
+  `lab-trigger-sa@cb-tf-lab-chain.iam.gserviceaccount.com`
+  (`roles/cloudbuild.builds.builder`, `roles/compute.admin`,
+  `roles/logging.logWriter`). The reviewed environment uses a dedicated
+  `project-builder` service account. The primitive is the same: the plan
+  runs as whatever identity the build holds, with no read-only downgrade.
 - The PoC executes from the uploaded working tree. It does not require a
   merge, an approval, or an `apply`.
 - `data "external"` is one execution primitive. A provider sourced from an
