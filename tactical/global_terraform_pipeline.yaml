@@ -1,0 +1,59 @@
+# Cloud Build pipeline: plan every changed Terraform project root.
+#
+# Faithful to the pattern under test:
+#   * dynamic discovery of changed directories under projects/ that contain versions.tf
+#   * terraform init / validate / plan executed directly
+#   * no plan-only service account and no pre-init static policy gate
+#
+# The build identity is whatever service account the trigger is configured with.
+# Terraform inherits that identity; nothing here downgrades it.
+
+substitutions:
+  _BASE_BRANCH: main
+  _TF_VERSION: "1.9.8"
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  substitution_option: ALLOW_LOOSE
+
+steps:
+  - id: discover-changed-project-roots
+    name: gcr.io/cloud-builders/gcloud
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        cd /workspace
+        : > /workspace/changed_dirs.txt
+        BASE=""
+        if [ -d .git ]; then
+          git config --global --add safe.directory /workspace
+          if git fetch --depth=200 origin "${_BASE_BRANCH}" >/dev/null 2>&1; then
+            BASE=$(git merge-base HEAD "origin/${_BASE_BRANCH}" 2>/dev/null || true)
+          fi
+        fi
+        if [ -n "${BASE}" ]; then
+          echo "Diffing project roots against ${BASE}"
+          git diff --name-only "${BASE}"...HEAD -- projects \
+            | xargs -r -n1 dirname | sort -u \
+            | while read -r d; do [ -f "$d/versions.tf" ] && echo "$d"; done \
+            | tee /workspace/changed_dirs.txt
+        else
+          echo "No git history available - discovering all project roots"
+          find projects -name versions.tf -not -path '*/.terraform/*' -printf '%h\n' \
+            | sort -u | tee /workspace/changed_dirs.txt
+        fi
+
+  - id: terraform-init-validate-plan
+    name: gcr.io/cloud-builders/gcloud
+    entrypoint: bash
+    args:
+      - -c
+      - bash /workspace/scripts/plan_changed.sh
+    env:
+      - TF_IN_AUTOMATION=true
+      - TF_INPUT=false
+      - TF_VERSION=${_TF_VERSION}
+
+timeout: 1800s
