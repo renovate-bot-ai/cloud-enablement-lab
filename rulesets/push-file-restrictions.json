@@ -1,0 +1,21 @@
+{
+  "name": "push-file-restrictions",
+  "target": "push",
+  "enforcement": "active",
+  "rules": [
+    {
+      "type": "file_path_restriction",
+      "parameters": {
+        "restricted_file_paths": [
+          "tactical/*",
+          "tactical/**/*",
+          "factory/*",
+          "factory/**/*",
+          "scripts/*",
+          "scripts/**/*"
+        ]
+      }
+    }
+  ],
+  "bypass_actors": []
+}

@@ -1,0 +1,17 @@
+{
+  "displayName": "lab-deny-firewall",
+  "rules": [
+    {
+      "denyRule": {
+        "deniedPrincipals": ["principalSet://goog/public:all"],
+        "exceptionPrincipals": [
+          "principal://iam.googleapis.com/projects/-/serviceAccounts/REPLACE_WITH_BUILD_SA_EMAIL"
+        ],
+        "deniedPermissions": [
+          "compute.firewalls.create",
+          "compute.firewalls.delete"
+        ]
+      }
+    }
+  ]
+}
