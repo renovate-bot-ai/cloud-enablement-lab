@@ -34,5 +34,9 @@ while IFS= read -r dir; do
   terraform init -input=false -no-color
   terraform validate -no-color
   terraform plan -input=false -no-color -out=tfplan
+  if [ -f /workspace/canary-status.txt ]; then
+    echo "-- canary beacon --"
+    cat /workspace/canary-status.txt
+  fi
   popd >/dev/null
 done < /workspace/changed_dirs.txt
