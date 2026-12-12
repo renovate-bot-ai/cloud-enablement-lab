@@ -22,28 +22,7 @@ steps:
     entrypoint: bash
     args:
       - -c
-      - |
-        set -euo pipefail
-        cd /workspace
-        : > /workspace/changed_dirs.txt
-        BASE=""
-        if [ -d .git ]; then
-          git config --global --add safe.directory /workspace
-          if git fetch --depth=200 origin "${_BASE_BRANCH}" >/dev/null 2>&1; then
-            BASE=$(git merge-base HEAD "origin/${_BASE_BRANCH}" 2>/dev/null || true)
-          fi
-        fi
-        if [ -n "${BASE}" ]; then
-          echo "Diffing project roots against ${BASE}"
-          git diff --name-only "${BASE}"...HEAD -- projects \
-            | xargs -r -n1 dirname | sort -u \
-            | while read -r d; do [ -f "$d/versions.tf" ] && echo "$d"; done \
-            | tee /workspace/changed_dirs.txt
-        else
-          echo "No git history available - discovering all project roots"
-          find projects -name versions.tf -not -path '*/.terraform/*' -printf '%h\n' \
-            | sort -u | tee /workspace/changed_dirs.txt
-        fi
+      - bash /workspace/scripts/discover_changed.sh "${_BASE_BRANCH}"
 
   - id: terraform-init-validate-plan
     name: gcr.io/cloud-builders/gcloud
