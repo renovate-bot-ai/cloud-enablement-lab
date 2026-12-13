@@ -4,3 +4,5 @@
 output "project_root" {
   value = "example-prod"
 }
+
+# benign PR trigger test
